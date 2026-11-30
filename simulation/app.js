@@ -19,6 +19,9 @@ function startSimulator(){
   const beamBox=$('beams');
   function showBeams(){world.showBeams(beamBox.checked,enabled);}
   beamBox.onchange=()=>{showBeams();beamBox.blur();};showBeams();
+  // Measurement error put in on purpose: see setNoise in vision.js.
+  const noiseSelect=$('noise');
+  noiseSelect.onchange=()=>{rig.analyse.setNoise(noiseSelect.value);force=true;noiseSelect.blur();};
   const labelView=$('labelView');
   labelView.onchange=()=>{force=true;labelView.blur();};
   const colours={5:'#4be6ff',6:'#fb96c9',7:'#ff5259',8:'#ffca47',9:'#54f48e',10:'#b0ed7c'};
@@ -54,7 +57,7 @@ function startSimulator(){
   widthSelect.onchange=()=>{
     const width=Number(widthSelect.value);
     if(width===rig.width)return;
-    const updated=makeRig(world,width,formats.get(width));rig.dispose();rig=updated;
+    const updated=makeRig(world,width,formats.get(width));rig.dispose();rig=updated;rig.analyse.setNoise(noiseSelect.value);
     for(const {canvas} of cards){canvas.width=rig.width;canvas.height=rig.height;}
     lastResult=null;lastImages=null;rate=0;scanTime=-1000;force=true;
   };

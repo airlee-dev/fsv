@@ -30,6 +30,7 @@ The page is in English or Korean (the `Language` list, top right). 한국어 설
 - **Seven scripted scenes**: crossing traffic, a left turn, pedestrians on a crossing, a curved street, a pedestrian running out, a car braking hard, a cut-in.
 - **Eight cameras** on the car, each shown live. Drive yourself with W A S D or the arrow keys.
 - **A 3D navigation view** rebuilt from the cameras, with options for what it draws.
+- **Measurement error** you can switch on: each sighting is placed as if its outline lay 1, 2 or 4 pixels off. A pixel covers more ground the farther away it looks, so far cars slide about in the rebuilt view while near ones barely move.
 
 ## How it sees
 

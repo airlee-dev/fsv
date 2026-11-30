@@ -32,7 +32,7 @@ const EN={
   keys:'<kbd>W</kbd> accelerate · <kbd>S</kbd> slow down / reverse · <kbd>A</kbd> <kbd>D</kbd> steer · <kbd>Space</kbd> brake',
   '방향키로도 직접 운전할 수 있습니다.':'The arrow keys drive the car too.',
   '주행 조작':'Driving controls','좌회전':'Left','가속':'Go','브레이크':'Brake','후진':'Back','우회전':'Right',
-  '차량 장착 카메라':'Cameras on the car','라벨 영상 보기':'Show label pictures','해상도':'Resolution','준비 중':'Starting','대 연결':' connected',
+  '차량 장착 카메라':'Cameras on the car','라벨 영상 보기':'Show label pictures','해상도':'Resolution','인식 오차':'Measurement error','없음':'None','1 화소':'1 pixel','2 화소':'2 pixels','4 화소':'4 pixels','준비 중':'Starting','대 연결':' connected',
   '인식 방식':'How it sees','닫기':'Close',' 확대':': enlarge',' 카메라 사용':' camera on',
   '전방 광각':'Front wide','전방 망원':'Front tele','앞 범퍼':'Front bumper','왼쪽 필러':'Left pillar','오른쪽 필러':'Right pillar',
   '왼쪽 펜더':'Left fender','오른쪽 펜더':'Right fender','후방':'Rear',

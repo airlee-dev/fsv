@@ -21,6 +21,10 @@ function makeRig(world,width,height){
   const viewTarget=new THREE.WebGLRenderTarget(atlasWidth,atlasHeight,{...nearest,samples:4});
   for(const target of [labelTarget,viewTarget]){target.texture.colorSpace=THREE.SRGBColorSpace;target.scissorTest=true;}
   const atlas=new Uint8Array(atlasWidth*atlasHeight*4);
+  const analyse=createPerception(width,height,mounts,{width:atlasWidth,height:atlasHeight,columns});
+  // With the kernel loaded, the label atlas is read straight into its memory, so the label
+  // pictures are not copied there again camera by camera.
+  const labelAtlas=analyse.atlas||atlas;
   const cameras=mounts.map(m=>{
     const vFov=2*Math.atan(FH/(2*m.focal))/RAD;
     const camera=new THREE.PerspectiveCamera(vFov,FW/FH,.12,260);
@@ -28,7 +32,7 @@ function makeRig(world,width,height){
     world.ego.add(camera);return camera;
   });
   const labels=cameras.map(()=>new ImageData(FW,FH)),frames=cameras.map(()=>new ImageData(FW,FH));
-  function pass(target,layer,enabled,images){
+  function pass(target,layer,enabled,images,atlas){
     const r=world.renderer;
     for(let i=0;i<cameras.length;i++)if(enabled[i]){
       const x=(i%columns)*FW,y=Math.floor(i/columns)*FH;
@@ -51,14 +55,14 @@ function makeRig(world,width,height){
     const r=world.renderer,scene=world.scene,background=scene.background,alpha=r.getClearAlpha();
     r.getClearColor(clear);world.ego.visible=false;scene.updateMatrixWorld(true);
     try{
-      if(withView){r.shadowMap.needsUpdate=true;pass(viewTarget,VIEW,enabled,frames);}
+      if(withView){r.shadowMap.needsUpdate=true;pass(viewTarget,VIEW,enabled,frames,atlas);}
       // Unlabelled pixels, the sky included, must read as black.
       scene.background=null;r.setClearColor(0x000000,1);
-      pass(labelTarget,LABEL,enabled,labels);
+      pass(labelTarget,LABEL,enabled,labels,labelAtlas);analyse.held=labels;
     }finally{scene.background=background;r.setClearColor(clear,alpha);r.setRenderTarget(null);world.ego.visible=true;}
     return {labels,frames};
   }
-  return {width,height,mounts,capture,analyse:createPerception(width,height,mounts),
+  return {width,height,mounts,capture,analyse,
     dispose(){labelTarget.dispose();viewTarget.dispose();world.ego.remove(...cameras);}
   };
 }
@@ -449,7 +453,8 @@ function matchDistance(obj,b,m){
   if(u<b.minX-pad || u>b.maxX+pad || v<b.minY-pad || v>b.maxY+pad)return Infinity;
   return side/lateral+along/longitudinal;
 }
-function createPerception(FW,FH,mounts){
+// sheet: the atlas the label pictures are read back into (width, height, pictures per row), if any.
+function createPerception(FW,FH,mounts,sheet=null){
   const N=FW*FH;
   let maps=mounts.map(()=>new Uint8Array(N));
   const work={seen:new Uint8Array(N),queue:new Int32Array(N),regions:new Int32Array(MOST_REGIONS*9)};
@@ -473,7 +478,7 @@ function createPerception(FW,FH,mounts){
   let surface=new Uint8Array(MAP_W*MAP_H);
   // Which camera pixel each ground cell was read from, or -1.
   let source=new Int32Array(MAP_W*MAP_H);
-  let sort=(i,bytes)=>classify(bytes,maps[i]);
+  let sort=(i,bytes)=>classify(bytes,maps[i]),atlas=null;
   let lay=enabled=>{
     surface.fill(0);source.fill(-1);
     for(let i=0;i<surface.length;i++)for(let j=i*8;j<i*8+8;j++){
@@ -490,6 +495,7 @@ function createPerception(FW,FH,mounts){
     if(kernelFloor===undefined)kernelFloor=kernel.mark();else kernel.release(kernelFloor);
     const at={rgba:kernel.alloc(N*4),lut:kernel.alloc(lut.length),maps:kernel.alloc(N*K),seen:kernel.alloc(N),queue:kernel.alloc(N*4),
       regions:kernel.alloc(MOST_REGIONS*36),indices:kernel.alloc(cells*32),surface:kernel.alloc(cells),source:kernel.alloc(cells*4),enabled:kernel.alloc(K)};
+    const sheetAt=sheet&&kernel.classify_part?kernel.alloc(sheet.width*sheet.height*4):0;
     if(Object.values(at).every(Boolean)){
       const memory=kernel.memory.buffer,rgba=new Uint8Array(memory,at.rgba,N*4),on=new Uint8Array(memory,at.enabled,K);
       new Uint8Array(memory,at.lut,lut.length).set(lut);new Int32Array(memory,at.indices,cells*8).set(indices);
@@ -497,7 +503,12 @@ function createPerception(FW,FH,mounts){
       work.queue=new Int32Array(memory,at.queue,N);work.regions=new Int32Array(memory,at.regions,MOST_REGIONS*9);
       work.flood=(labels,slot)=>kernel.flood(at.maps+slot*N,FW,FH,at.seen,at.queue,at.regions,MOST_REGIONS);
       surface=new Uint8Array(memory,at.surface,cells);source=new Int32Array(memory,at.source,cells);
-      sort=(i,bytes)=>{rgba.set(bytes);kernel.classify(at.rgba,N,at.lut,at.maps+i*N);};
+      if(sheetAt)atlas=new Uint8Array(memory,sheetAt,sheet.width*sheet.height*4);
+      // Pictures that are the ones just read into the atlas are sorted where they lie; any others are copied in.
+      sort=(i,bytes,held)=>{
+        if(held)kernel.classify_part(sheetAt,sheet.width,i%sheet.columns*FW,Math.floor(i/sheet.columns)*FH,FW,FH,at.lut,at.maps+i*N);
+        else{rgba.set(bytes);kernel.classify(at.rgba,N,at.lut,at.maps+i*N);}
+      };
       lay=enabled=>{for(let k=0;k<K;k++)on[k]=enabled[k]?1:0;kernel.ground(at.indices,cells,at.maps,N,K,at.enabled,at.surface,at.source);};
     }
   }
@@ -507,11 +518,32 @@ function createPerception(FW,FH,mounts){
   let tracks=[];
   const HOLD=15,JUMP=30*RAD;
   const axisGap=(a,b)=>{const d=Math.abs(a-b)%Math.PI;return Math.min(d,Math.PI-d);};
+  // Measurement error, switched on to see what it does: each sighting is placed as if its
+  // outline lay a few pixels away from where it does. noise is the usual size of that shift,
+  // in pixels of a picture 640 wide. A pixel covers more ground the farther away it looks,
+  // so the same shift moves a far object much more than a near one.
+  let noise=0;
+  const bell=()=>Math.sqrt(-2*Math.log(1-Math.random()))*Math.cos(2*Math.PI*Math.random());
+  function displace(b,m){
+    const p=b.point||b.sill[0],z=isSignal(b.cls)?4.9+.42-(b.cls-PX.red)*.42:0,size=noise*FW/640;
+    const dx=p.x-m.x,df=p.f-m.f,forward=dx*m.sy+df*m.cy,depth=forward*m.cp+(m.h-z)*m.sp;
+    if(depth<=.1)return;
+    const u=FW/2+m.focal*(dx*m.cy-df*m.sy)/depth-.5,v=FH/2+m.focal*((m.h-z)*m.cp-forward*m.sp)/depth-.5;
+    const q=cameraHit(m,u+bell()*size,v+bell()*size,z);
+    if(!q)return;
+    // Near the horizon one pixel is tens of metres: the shift is held to 12 m.
+    let mx=q.x-p.x,mf=q.f-p.f;const far=Math.hypot(mx,mf);if(far>12){mx*=12/far;mf*=12/far;}
+    const move=at=>{at.x+=mx;at.f+=mf;};
+    if(b.point)move(b.point);if(b.other)move(b.other);if(b.sill)b.sill.forEach(move);
+    if(b.axisScores)for(let k=0;k<b.axisScores.x.length;k++){b.axisScores.x[k]+=mx;b.axisScores.f[k]+=mf;}
+  }
   function analyse(images,enabled,yaw=0){
+    const held=!!atlas&&images===analyse.held;
     const boxes=mounts.map((m,i)=>{
       if(!enabled[i]){walls[i].length=0;return [];}
-      sort(i,images[i].data);findWalls(images[i].data,maps[i],m,walls[i]);return components(maps[i],work,i,m);
+      sort(i,images[i].data,held);findWalls(images[i].data,maps[i],m,walls[i]);return components(maps[i],work,i,m);
     });
+    if(noise>0)boxes.forEach((list,i)=>{for(const b of list)if(b.point||b.sill)displace(b,mounts[i]);});
     lay(enabled);
     for(const b of boxes.flat())if(b.other){
       const at=p=>{const i=Math.floor(p.x/STEP+MAP_W/2),j=Math.floor((p.f+MAP_REAR)/STEP);return i<0||i>=MAP_W||j<0||j>=MAP_H?0:surface[j*MAP_W+i];};
@@ -598,5 +630,7 @@ function createPerception(FW,FH,mounts){
     return {surface,source,walls,boxes,objects};
   }
   analyse.forget=()=>{tracks=[];};
+  analyse.atlas=atlas;analyse.held=null;
+  analyse.setNoise=pixels=>{noise=Math.max(0,Number(pixels)||0);};
   return analyse;
 }

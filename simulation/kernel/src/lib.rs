@@ -114,6 +114,25 @@ pub unsafe extern "C" fn classify(rgba: *const u8, pixels: usize, lut: *const u8
     }
 }
 
+/// The same as classify, for one camera's picture where it lies in the atlas that all the
+/// pictures are read back into. The atlas is `across` pixels wide; the picture starts `left`
+/// pixels in and `bottom` rows up. Rows run bottom to top there, so they are taken in reverse.
+#[no_mangle]
+pub unsafe extern "C" fn classify_part(
+    atlas: *const u8, across: usize, left: usize, bottom: usize,
+    width: usize, height: usize, lut: *const u8, out: *mut u8,
+) {
+    let lut = from_raw_parts(lut, 32768);
+    let out = from_raw_parts_mut(out, width * height);
+    for y in 0..height {
+        let row = from_raw_parts(atlas.add(((bottom + height - 1 - y) * across + left) * 4), width * 4);
+        for (x, px) in row.chunks_exact(4).enumerate() {
+            let key = ((px[0] as usize >> 3) << 10) | ((px[1] as usize >> 3) << 5) | (px[2] as usize >> 3);
+            out[y * width + x] = lut[key];
+        }
+    }
+}
+
 /// Finds the connected regions of object pixels (ids from 5 up, foliage 11 left out).
 /// Each region's pixels are written to `queue` one after another, and nine numbers per region
 /// to `regions`: id, first place in the queue, pixel count, least and greatest column, least
