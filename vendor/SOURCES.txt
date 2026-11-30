@@ -1,0 +1,10 @@
+Three.js r159 — MIT · three.LICENSE
+https://github.com/mrdoob/three.js/tree/r159
+
+Sky and surface photographs in photos/ — Poly Haven, CC0. Resized and re-encoded.
+sky: https://polyhaven.com/a/kloofendal_48d_partly_cloudy
+asphalt: https://polyhaven.com/a/asphalt_02
+pavers: https://polyhaven.com/a/concrete_pavers
+grass: https://polyhaven.com/a/leafy_grass
+brick: https://polyhaven.com/a/red_brick_03
+concrete: https://polyhaven.com/a/concrete_wall_008
