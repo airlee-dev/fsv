@@ -26,7 +26,7 @@ const EN={
   '돌발: 앞차 급정거':'Sudden: car ahead brakes hard','돌발: 끼어들기':'Sudden: cut-in',
   '일시정지':'Pause','다시 재생':'Resume','처음으로':'Restart','직접 운전':'Drive manually','자동 주행 재시작':'Restart self-driving','자동 주행':'Self-driving',
   '가상 도시':'Virtual town','카메라 시야 표시':'Show camera coverage','3D 내비게이션':'3D navigation',
-  '입체':'3D','위에서':'Top','옵션':'Options','카메라에 찍힌 대로 그리기':'Draw things as the cameras see them',
+  '입체':'3D','끌어서 돌리기 · 두 번 눌러 처음으로':'Drag to turn · double-click to reset','위에서':'Top','옵션':'Options','카메라에 찍힌 대로 그리기':'Draw things as the cameras see them',
   '안 보이는 노면을 기억으로 채우기':'Fill unseen ground from memory','건물 벽 표시':'Show building walls','차량 인식 상자 표시':'Show vehicle boxes','내 차 깜빡이 표시':'Show my car\'s indicators',
   '차량':'Vehicles','보행자':'Pedestrians','나무':'Trees','신호등':'Signals','빨간불':'Red','노란불':'Amber','초록불':'Green',
   keys:'<kbd>W</kbd> accelerate · <kbd>S</kbd> slow down / reverse · <kbd>A</kbd> <kbd>D</kbd> steer · <kbd>Space</kbd> brake',

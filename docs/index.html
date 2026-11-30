@@ -54,7 +54,7 @@ const EN={
   '돌발: 앞차 급정거':'Sudden: car ahead brakes hard','돌발: 끼어들기':'Sudden: cut-in',
   '일시정지':'Pause','다시 재생':'Resume','처음으로':'Restart','직접 운전':'Drive manually','자동 주행 재시작':'Restart self-driving','자동 주행':'Self-driving',
   '가상 도시':'Virtual town','카메라 시야 표시':'Show camera coverage','3D 내비게이션':'3D navigation',
-  '입체':'3D','위에서':'Top','옵션':'Options','카메라에 찍힌 대로 그리기':'Draw things as the cameras see them',
+  '입체':'3D','끌어서 돌리기 · 두 번 눌러 처음으로':'Drag to turn · double-click to reset','위에서':'Top','옵션':'Options','카메라에 찍힌 대로 그리기':'Draw things as the cameras see them',
   '안 보이는 노면을 기억으로 채우기':'Fill unseen ground from memory','건물 벽 표시':'Show building walls','차량 인식 상자 표시':'Show vehicle boxes','내 차 깜빡이 표시':'Show my car\'s indicators',
   '차량':'Vehicles','보행자':'Pedestrians','나무':'Trees','신호등':'Signals','빨간불':'Red','노란불':'Amber','초록불':'Green',
   keys:'<kbd>W</kbd> accelerate · <kbd>S</kbd> slow down / reverse · <kbd>A</kbd> <kbd>D</kbd> steer · <kbd>Space</kbd> brake',
@@ -1784,7 +1784,31 @@ function createNavigation(host){
     const a=host.clientWidth/Math.max(1,host.clientHeight);
     const h=Math.max(28,17/a);overhead.left=-h*a;overhead.right=h*a;overhead.top=h;overhead.bottom=-h;
     overhead.position.set(0,80,-9);overhead.up.set(0,0,-1);overhead.lookAt(0,0,-9);overhead.updateProjectionMatrix();
-    camera.position.set(0,7.5,11.6);camera.lookAt(0,.2,-12);
+    aim();
+  }
+  // The 3D view can be turned round the car by dragging: sideways turns it, up and down tilts it.
+  // A double click puts it back behind the car.
+  const BEHIND={turn:0,tilt:Math.atan2(7.5,11.6)},REACH=Math.hypot(7.5,11.6),orbit={...BEHIND};
+  function aim(){
+    const sin=Math.sin(orbit.turn),cos=Math.cos(orbit.turn),flat=REACH*Math.cos(orbit.tilt);
+    camera.position.set(flat*sin,REACH*Math.sin(orbit.tilt),flat*cos);
+    // Looking at a point past the car, on the far side from the camera, keeps the car low in the picture.
+    camera.lookAt(-12*sin,.2,-12*cos);
+  }
+  {
+    const pad=renderer.domElement;let held=null;
+    pad.style.cursor='grab';pad.style.touchAction='pan-y';
+    if(typeof L==='function')pad.title=L('끌어서 돌리기 · 두 번 눌러 처음으로');
+    pad.addEventListener('pointerdown',e=>{if(top||e.button)return;held={x:e.clientX,y:e.clientY};pad.setPointerCapture(e.pointerId);pad.style.cursor='grabbing';});
+    pad.addEventListener('pointermove',e=>{
+      if(!held)return;
+      orbit.turn-=(e.clientX-held.x)*.008;
+      orbit.tilt=Math.min(1.45,Math.max(.12,orbit.tilt+(e.clientY-held.y)*.006));
+      held={x:e.clientX,y:e.clientY};aim();
+    });
+    const let_go=()=>{held=null;pad.style.cursor='grab';};
+    pad.addEventListener('pointerup',let_go);pad.addEventListener('pointercancel',let_go);
+    pad.addEventListener('dblclick',()=>{Object.assign(orbit,BEHIND);aim();});
   }
   new ResizeObserver(resize).observe(host);resize();
   const pix=new Uint8Array(MAP_W*MAP_H*4),texture=new THREE.DataTexture(pix,MAP_W,MAP_H);

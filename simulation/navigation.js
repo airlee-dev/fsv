@@ -15,7 +15,31 @@ function createNavigation(host){
     const a=host.clientWidth/Math.max(1,host.clientHeight);
     const h=Math.max(28,17/a);overhead.left=-h*a;overhead.right=h*a;overhead.top=h;overhead.bottom=-h;
     overhead.position.set(0,80,-9);overhead.up.set(0,0,-1);overhead.lookAt(0,0,-9);overhead.updateProjectionMatrix();
-    camera.position.set(0,7.5,11.6);camera.lookAt(0,.2,-12);
+    aim();
+  }
+  // The 3D view can be turned round the car by dragging: sideways turns it, up and down tilts it.
+  // A double click puts it back behind the car.
+  const BEHIND={turn:0,tilt:Math.atan2(7.5,11.6)},REACH=Math.hypot(7.5,11.6),orbit={...BEHIND};
+  function aim(){
+    const sin=Math.sin(orbit.turn),cos=Math.cos(orbit.turn),flat=REACH*Math.cos(orbit.tilt);
+    camera.position.set(flat*sin,REACH*Math.sin(orbit.tilt),flat*cos);
+    // Looking at a point past the car, on the far side from the camera, keeps the car low in the picture.
+    camera.lookAt(-12*sin,.2,-12*cos);
+  }
+  {
+    const pad=renderer.domElement;let held=null;
+    pad.style.cursor='grab';pad.style.touchAction='pan-y';
+    if(typeof L==='function')pad.title=L('끌어서 돌리기 · 두 번 눌러 처음으로');
+    pad.addEventListener('pointerdown',e=>{if(top||e.button)return;held={x:e.clientX,y:e.clientY};pad.setPointerCapture(e.pointerId);pad.style.cursor='grabbing';});
+    pad.addEventListener('pointermove',e=>{
+      if(!held)return;
+      orbit.turn-=(e.clientX-held.x)*.008;
+      orbit.tilt=Math.min(1.45,Math.max(.12,orbit.tilt+(e.clientY-held.y)*.006));
+      held={x:e.clientX,y:e.clientY};aim();
+    });
+    const let_go=()=>{held=null;pad.style.cursor='grab';};
+    pad.addEventListener('pointerup',let_go);pad.addEventListener('pointercancel',let_go);
+    pad.addEventListener('dblclick',()=>{Object.assign(orbit,BEHIND);aim();});
   }
   new ResizeObserver(resize).observe(host);resize();
   const pix=new Uint8Array(MAP_W*MAP_H*4),texture=new THREE.DataTexture(pix,MAP_W,MAP_H);
