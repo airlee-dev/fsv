@@ -118,7 +118,8 @@ function startSimulator(){
       rig.analyse.still=world.state.paused;
       const shot=rig.capture(enabled),result=rig.analyse(shot.labels,enabled,world.state.yaw);
       lastImages=shot;lastResult=result;captures++;
-      nav.update(result,world.state,now,shot,rig.mounts);paintFeeds(labelView.checked?shot.labels:shot.frames,result.boxes);
+      // With every camera off the car sees nothing, and remembered ground is not shown either.
+      nav.update(result,world.state,now,enabled.some(Boolean)?shot:null,rig.mounts);paintFeeds(labelView.checked?shot.labels:shot.frames,result.boxes);
       const count=cls=>result.objects.filter(o=>o.cls===cls).length;
       $('cars').textContent=count(5);$('people').textContent=count(6);$('trees').textContent=count(PX.tree);
       const states=[PX.red,PX.amber,PX.green].map(cls=>[names[cls],count(cls)]);
