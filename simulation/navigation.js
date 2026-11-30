@@ -158,7 +158,7 @@ function createNavigation(host){
       let carry=0;
       for(let j=H-1;j>=0;j--){
         const up=floor+(j+.5)/H*tall,drop=m.h-up,zc=ahead*m.cp+drop*m.sp,o=(j*W+i)*4;
-        if(up<0||up>roof){data[o+3]=0;carry=0;continue;}
+        if(car&&(up<0||up>roof)){data[o+3]=0;carry=0;continue;}
         const u=zc>.2?Math.floor(FW/2+m.focal*side/zc):-1,v=zc>.2?Math.floor(FH/2+m.focal*(drop*m.cp-ahead*m.sp)/zc):-1;
         if(u<0||u>=FW||v<0||v>=FH){data[o]=data[o+1]=data[o+2]=data[o+3]=0;carry=0;continue;}
         const p=(v*FW+u)*4;data[o]=pic[p];data[o+1]=pic[p+1];data[o+2]=pic[p+2];

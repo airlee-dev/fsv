@@ -115,6 +115,7 @@ function startSimulator(){
     const dt=last?Math.min((now-last)/1000,.12):0;last=now;world.step(dt,keys);
     if(force||(!world.state.paused&&now-scanTime>=105)){
       const interval=now-scanTime;
+      rig.analyse.still=world.state.paused;
       const shot=rig.capture(enabled),result=rig.analyse(shot.labels,enabled,world.state.yaw);
       lastImages=shot;lastResult=result;captures++;
       nav.update(result,world.state,now,shot,rig.mounts);paintFeeds(labelView.checked?shot.labels:shot.frames,result.boxes);

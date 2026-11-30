@@ -721,7 +721,7 @@ function createWorld(host){
   const SHOW=2,beams=new THREE.Group();ego.add(beams);chase.layers.enable(SHOW);
   mountSpecs.forEach(([name,x,f,h,yaw,pitch,fov],i)=>{
     // Short enough that the city view, which looks from behind the car, stays outside them.
-    const reach=yaw?5.5:fov<60?20:fov>110?5.5:10,wide=Math.tan(fov*Math.PI/360)*reach,high=wide*9/16;
+    const reach=Math.abs(yaw)===180?4:yaw?5.5:fov<60?20:fov>110?5.5:10,wide=Math.tan(fov*Math.PI/360)*reach,high=wide*9/16;
     const xyz=[0,0,0,-wide,high,-reach,wide,high,-reach,wide,-high,-reach,-wide,-high,-reach];
     const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(xyz,3));
     geo.setIndex([0,1,2,0,2,3,0,3,4,0,4,1]);
@@ -1479,7 +1479,7 @@ function components(labels,workspace,slot,m){
       const down=(b.v+.5-FH/2)/m.focal,drop=down*m.cp+m.sp;
       if(drop>=-.015)continue;
       const q=(m.h-lampHeight)/drop,side=(b.u+.5-FW/2)/m.focal*q,f=(m.cp-down*m.sp)*q;
-      if(q>0&&q<58)b.point={x:m.x+side*m.cy+f*m.sy,f:m.f+f*m.cy-side*m.sy};
+      if(q>0&&q<58){b.point={x:m.x+side*m.cy+f*m.sy,f:m.f+f*m.cy-side*m.sy};b.level=lampHeight;}
     }else{
       if(b.maxY>=FH-1||b.minX<=0||b.maxX>=FW-1){
         // A car cut by the image border is usually the closest one. Its full outline is
@@ -1499,7 +1499,7 @@ function components(labels,workspace,slot,m){
       const locate=(height,row)=>{
         const p=cameraHit(m,(b.minX+b.maxX)/2,row,height);if(!p)return null;
         const dx=p.x-m.x,df=p.f-m.f,range=Math.max(.01,Math.hypot(dx,df));
-        return {x:p.x+dx/range*shift,f:p.f+df/range*shift,dx,df};
+        return {x:p.x+dx/range*shift,f:p.f+df/range*shift,dx,df,height};
       };
       // A coat spans 0.69 m to 1.40 m above the ground. Range from the edge farther from the
       // camera's own height: the other edge lies near the horizon, where one row is metres.
@@ -1514,7 +1514,7 @@ function components(labels,workspace,slot,m){
       }else hit=locate(b.cls===PX.tree?.085:b.dims.sill,b.maxY+.5);
       if(!hit)continue;
       const dx=hit.dx,df=hit.df;
-      b.point={x:hit.x,f:hit.f};
+      b.point={x:hit.x,f:hit.f};b.level=hit.height;
       if(b.cls===PX.car){
         b.axisScores=carAxisScores(b,m);
         delete b.bottom;
@@ -1562,18 +1562,19 @@ function fitFootprint(points,dims){
 }
 const PARTIAL_RANGE=14;
 const MAP_W=486, MAP_H=600, STEP=.16, MAP_REAR=27;
-function matchDistance(obj,b,m){
+// slack: how many pixels the sightings may have been shifted by measurement error put in on purpose.
+function matchDistance(obj,b,m,slack=0){
   const FW=m.width,FH=m.height,dx=b.point.x-m.x,df=b.point.f-m.f;
   const range=Math.max(.15,Math.hypot(dx,df)),rx=dx/range,rf=df/range;
   const ex=obj.x-b.point.x,ef=obj.f-b.point.f;
   const side=Math.abs(ex*rf-ef*rx),along=Math.abs(ex*rx+ef*rf);
   const lamp=isSignal(b.cls),person=b.cls===PX.person,tree=b.cls===PX.tree;
   const lateralRadius=person ? .48 : (lamp || tree ? .70 : 1.60);
-  const lateral=lateralRadius+range/m.focal;
+  const lateral=lateralRadius+(1+slack)*range/m.focal;
   const height=person?.68:lamp?4.9:tree?.085:.28;
   // One pixel of vertical quantization leads to metres of longitudinal error near the horizon.
   const depthError=range*range/(m.focal*Math.max(.35,Math.abs(m.h-height)));
-  const longitudinal=(person?.60:lamp?1.2:2.0)+Math.min(6.2,depthError*1.4);
+  const longitudinal=(person?.60:lamp?1.2:2.0)+Math.min(6.2,depthError*1.4)+Math.min(12,depthError*slack);
   if(side>lateral || along>longitudinal)return Infinity;
   // The existing estimate must also land within the new visible image footprint.
   const x=obj.x-m.x,f=obj.f-m.f,forward=x*m.sy+f*m.cy;
@@ -1582,7 +1583,7 @@ function matchDistance(obj,b,m){
   if(depth<=0)return Infinity;
   const u=FW/2+m.focal*(x*m.cy-f*m.sy)/depth;
   const v=FH/2+m.focal*(drop*m.cp-forward*m.sp)/depth;
-  const pad=1+FW/176;
+  const pad=1+FW/176+slack;
   if(u<b.minX-pad || u>b.maxX+pad || v<b.minY-pad || v>b.maxY+pad)return Infinity;
   return side/lateral+along/longitudinal;
 }
@@ -1655,17 +1656,22 @@ function createPerception(FW,FH,mounts,sheet=null){
   // outline lay a few pixels away from where it does. noise is the usual size of that shift,
   // in pixels of a picture 640 wide. A pixel covers more ground the farther away it looks,
   // so the same shift moves a far object much more than a near one.
-  let noise=0;
-  const bell=()=>Math.sqrt(-2*Math.log(1-Math.random()))*Math.cos(2*Math.PI*Math.random());
+  let noise=0,scan=0,seed=1;
+  // The shifts are drawn afresh for each scan, but a scene that stands still (paused) keeps
+  // the ones it has, so that looking at it again does not move anything.
+  const chance=()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296;};
+  const bell=()=>Math.sqrt(-2*Math.log(1-chance()))*Math.cos(2*Math.PI*chance());
   function displace(b,m){
-    const p=b.point||b.sill[0],z=isSignal(b.cls)?4.9+.42-(b.cls-PX.red)*.42:0,size=noise*FW/640;
+    // level: the height the sighting was ranged at, which is where a pixel of error acts.
+    const p=b.point||b.sill[0],z=b.level??(b.sill?b.dims.sill:0),size=noise*FW/640;
     const dx=p.x-m.x,df=p.f-m.f,forward=dx*m.sy+df*m.cy,depth=forward*m.cp+(m.h-z)*m.sp;
     if(depth<=.1)return;
     const u=FW/2+m.focal*(dx*m.cy-df*m.sy)/depth-.5,v=FH/2+m.focal*((m.h-z)*m.cp-forward*m.sp)/depth-.5;
     const q=cameraHit(m,u+bell()*size,v+bell()*size,z);
-    if(!q)return;
-    // Near the horizon one pixel is tens of metres: the shift is held to 12 m.
-    let mx=q.x-p.x,mf=q.f-p.f;const far=Math.hypot(mx,mf);if(far>12){mx*=12/far;mf*=12/far;}
+    // Near the horizon one pixel is tens of metres: the shift is held to 12 m. A shift that
+    // leaves the ground altogether (past the horizon) counts as the full 12 m, straight away from the camera.
+    const range=Math.max(.01,Math.hypot(dx,df));
+    let mx=q?q.x-p.x:dx/range*12,mf=q?q.f-p.f:df/range*12;const far=Math.hypot(mx,mf);if(far>12){mx*=12/far;mf*=12/far;}
     const move=at=>{at.x+=mx;at.f+=mf;};
     if(b.point)move(b.point);if(b.other)move(b.other);if(b.sill)b.sill.forEach(move);
     if(b.axisScores)for(let k=0;k<b.axisScores.x.length;k++){b.axisScores.x[k]+=mx;b.axisScores.f[k]+=mf;}
@@ -1676,6 +1682,7 @@ function createPerception(FW,FH,mounts,sheet=null){
       if(!enabled[i]){walls[i].length=0;return [];}
       sort(i,images[i].data,held);findWalls(images[i].data,maps[i],m,walls[i]);return components(maps[i],work,i,m);
     });
+    if(!analyse.still)scan++;seed=scan*2654435761|0;
     if(noise>0)boxes.forEach((list,i)=>{for(const b of list)if(b.point||b.sill)displace(b,mounts[i]);});
     lay(enabled);
     for(const b of boxes.flat())if(b.other){
@@ -1695,7 +1702,7 @@ function createPerception(FW,FH,mounts,sheet=null){
       if(b.paint)best=objects.find(o=>o.paint===b.paint)||null;
       else for(const o of objects){
         if(o.cls!==b.cls||o.slots.includes(b.slot))continue;
-        const d=matchDistance(o,b,mounts[b.slot]);if(d<bestD){best=o;bestD=d;}
+        const d=matchDistance(o,b,mounts[b.slot],noise*FW/640*3);if(d<bestD){best=o;bestD=d;}
       }
       const weight=Math.min(75,Math.sqrt(b.area))*(b.minX>3 && b.maxX<FW-4?1:.5);
       if(best){
@@ -1763,7 +1770,7 @@ function createPerception(FW,FH,mounts,sheet=null){
     return {surface,source,walls,boxes,objects};
   }
   analyse.forget=()=>{tracks=[];};
-  analyse.atlas=atlas;analyse.held=null;
+  analyse.atlas=atlas;analyse.held=null;analyse.still=false;
   analyse.setNoise=pixels=>{noise=Math.max(0,Number(pixels)||0);};
   return analyse;
 }
@@ -1927,7 +1934,7 @@ function createNavigation(host){
       let carry=0;
       for(let j=H-1;j>=0;j--){
         const up=floor+(j+.5)/H*tall,drop=m.h-up,zc=ahead*m.cp+drop*m.sp,o=(j*W+i)*4;
-        if(up<0||up>roof){data[o+3]=0;carry=0;continue;}
+        if(car&&(up<0||up>roof)){data[o+3]=0;carry=0;continue;}
         const u=zc>.2?Math.floor(FW/2+m.focal*side/zc):-1,v=zc>.2?Math.floor(FH/2+m.focal*(drop*m.cp-ahead*m.sp)/zc):-1;
         if(u<0||u>=FW||v<0||v>=FH){data[o]=data[o+1]=data[o+2]=data[o+3]=0;carry=0;continue;}
         const p=(v*FW+u)*4;data[o]=pic[p];data[o+1]=pic[p+1];data[o+2]=pic[p+2];
@@ -2234,6 +2241,7 @@ function startSimulator(){
     const dt=last?Math.min((now-last)/1000,.12):0;last=now;world.step(dt,keys);
     if(force||(!world.state.paused&&now-scanTime>=105)){
       const interval=now-scanTime;
+      rig.analyse.still=world.state.paused;
       const shot=rig.capture(enabled),result=rig.analyse(shot.labels,enabled,world.state.yaw);
       lastImages=shot;lastResult=result;captures++;
       nav.update(result,world.state,now,shot,rig.mounts);paintFeeds(labelView.checked?shot.labels:shot.frames,result.boxes);

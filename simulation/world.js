@@ -162,7 +162,7 @@ function createWorld(host){
   const SHOW=2,beams=new THREE.Group();ego.add(beams);chase.layers.enable(SHOW);
   mountSpecs.forEach(([name,x,f,h,yaw,pitch,fov],i)=>{
     // Short enough that the city view, which looks from behind the car, stays outside them.
-    const reach=yaw?5.5:fov<60?20:fov>110?5.5:10,wide=Math.tan(fov*Math.PI/360)*reach,high=wide*9/16;
+    const reach=Math.abs(yaw)===180?4:yaw?5.5:fov<60?20:fov>110?5.5:10,wide=Math.tan(fov*Math.PI/360)*reach,high=wide*9/16;
     const xyz=[0,0,0,-wide,high,-reach,wide,high,-reach,wide,-high,-reach,-wide,-high,-reach];
     const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(xyz,3));
     geo.setIndex([0,1,2,0,2,3,0,3,4,0,4,1]);
