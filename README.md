@@ -6,7 +6,7 @@ A driving-perception simulator that runs in the browser. A car with eight camera
 
 The page is in English or Korean. Add `?lang=en` or `?lang=ko` for the language and `?w=320` for a lower camera resolution.
 
-Made by **airlee**, a solo developer in Korea. Other work: [PhotoVim](https://photovim.com/) — a free online photo editor that opens PSD files; [꼬리위로 (Pawhonor)](https://pawhonor.com/) — an online memorial space for pets.
+Made by **airlee**, a solo developer in Korea. Other work: [PhotoVim](https://photovim.com/) — a free online photo editor that opens PSD files; [Pawhonor](https://pawhonor.com/) — an online memorial space for pets.
 
 Questions, bug reports and ideas are welcome: [open an issue](https://github.com/airlee-dev/junction-drive/issues).
 
