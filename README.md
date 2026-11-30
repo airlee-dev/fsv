@@ -2,6 +2,8 @@
 
 **Not FSD. FSV.**
 
+[![FSV: the virtual town with camera coverage on the left, the 3D view rebuilt from the cameras on the right, and the eight camera pictures below](docs/screenshot.png)](https://airlee-dev.github.io/fsv/)
+
 A driving-perception simulator that runs in the browser. A car with eight cameras drives through a virtual town, and its surroundings are redrawn in a 3D navigation view from those camera pictures alone.
 
 **Play it: https://airlee-dev.github.io/fsv/**
