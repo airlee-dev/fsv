@@ -253,6 +253,56 @@ function createWorld(host){
     .map(([mesh,k,start,cruise],rank)=>({mesh,rank,curve:laps[k],length:laps[k].getLength(),start,cruise,half:mesh.userData.dims.l/2,progress:0,speed:0}));
   const egoDriver={mesh:null,rank:99,curve:laps[0],length:laps[0].getLength(),start:0,cruise:6.1,half:ego.userData.dims.l/2,progress:0,speed:0};
   drivers.push(egoDriver);
+  // ---- What the ego car knows of the others when it drives itself. Once the perception has
+  // reported (see()), the ego car stops and gives way for the vehicles and pedestrians its
+  // cameras found, where they were found, and no longer for where they really are. Signals and
+  // the route are still simply known. Each object is followed by its id for up to a second, which
+  // gives its speed; one that is not found again is forgotten after 0.6 s.
+  const sense={on:false,sighted:true,tracks:new Map()};
+  function see(objects,sighted=true){
+    sense.on=true;sense.sighted=!!sighted;
+    const sin=Math.sin(state.yaw),cos=Math.cos(state.yaw),now=state.time;
+    for(const o of objects){
+      const car=o.cls===PX.car;if(!car&&o.cls!==PX.person)continue;
+      const key=(car?'car':'person')+o.paint,x=state.x+o.x*cos+o.f*sin,z=state.z+o.x*sin-o.f*cos;
+      let t=sense.tracks.get(key);if(!t){t={car,trail:[]};sense.tracks.set(key,t);}
+      t.trail.push({at:now,x,z});while(t.trail.length>2&&now-t.trail[1].at>=1)t.trail.shift();
+      t.x=x;t.z=z;t.seen=now;
+      if(car){t.half=VEHICLES[vehicleOf(o.paint).type].l/2;t.axis=Number.isFinite(o.heading)?o.heading+state.yaw:null;}
+    }
+    for(const [key,t] of sense.tracks)if(now-t.seen>.6)sense.tracks.delete(key);
+  }
+  // The same as obstacles() and the others' coming places, from what was seen.
+  function sensed(){
+    const hazards=[],moving=[];
+    for(const t of sense.tracks.values()){
+      const first=t.trail[0],last=t.trail[t.trail.length-1],span=last.at-first.at;
+      const vx=span>=.4?(last.x-first.x)/span:0,vz=span>=.4?(last.z-first.z)/span:0,speed=Math.hypot(vx,vz);
+      if(t.car){
+        // A car whose axis is not known is taken as a disc as wide as it is long.
+        if(t.axis===null)hazards.push([t.x,t.z,Math.max(1.9,t.half)]);
+        else{const reach=t.half-.9,ax=Math.sin(t.axis),az=-Math.cos(t.axis);for(const k of [-1,0,1])hazards.push([t.x+ax*reach*k,t.z+az*reach*k,1.9]);}
+        if(speed>.8)moving.push({x:t.x,z:t.z,vx,vz});
+      }else{
+        // Someone who has stood still for a second is waiting for the car: only the place where they stand counts.
+        const waiting=span>=.9&&speed<.25;
+        hazards.push([t.x,t.z,waiting?1:2.1]);
+        if(!waiting&&speed>.25)hazards.push([t.x+vx*1.3,t.z+vz*1.3,2.1]);
+      }
+    }
+    return {hazards,moving};
+  }
+  // Metres along the ego path to the nearest thing seen, or to where a moving car seen will cross it.
+  function seenGap(d){
+    const view=sensed();let gap=firstHit(d.path,view.hazards);
+    for(const c of view.moving){
+      const rx=c.x-d.x,rz=c.z-d.z;
+      if(rx*d.tx+rz*d.tz<0&&Math.abs(rx*d.tz-rz*d.tx)<2.5)continue;
+      const coming=[];for(let t=.5;t<=4;t+=.5)coming.push([c.x+c.vx*t,c.z+c.vz*t,1.9]);
+      gap=Math.min(gap,firstHit(d.path,coming));
+    }
+    return gap;
+  }
   function place(d){
     const u=d.progress/d.length,p=d.curve.getPointAt(u),v=d.curve.getTangentAt(u);
     d.x=p.x;d.z=p.z;d.tx=v.x;d.tz=v.z;d.yaw=Math.atan2(v.x,-v.z);
@@ -339,7 +389,10 @@ function createWorld(host){
     // Slower into corners.
     let target=d.tx*soon.x+d.tz*soon.z<.86?Math.min(3.8,d.cruise):d.cruise;
     const stop=redAhead(d);if(stop<Infinity)target=Math.min(target,Math.sqrt(2*3*Math.max(0,stop)));
-    const gap=Math.min(d.give,firstHit(d.path,obstacles(d)));if(gap<Infinity)target=Math.min(target,Math.sqrt(2*4.5*Math.max(0,gap-d.half-3.5)));
+    const seeing=!d.mesh&&sense.on,gap=seeing?seenGap(d):Math.min(d.give,firstHit(d.path,obstacles(d)));
+    if(gap<Infinity)target=Math.min(target,Math.sqrt(2*4.5*Math.max(0,gap-d.half-3.5)));
+    // With no camera looking forward the ego car does not move.
+    if(seeing&&!sense.sighted)target=0;
     d.speed+=clamp(target-d.speed,-8*dt,2.4*dt);
     d.progress=mod(d.progress+d.speed*dt,L);place(d);
     d.turn=turning(d.curve,L,d.progress,true);
@@ -357,7 +410,7 @@ function createWorld(host){
     route=new THREE.CatmullRomCurve3(routes[mode].map(([x,z])=>new V3(x,0,z)),mode==='roam');routeLength=route.getLength();
     const origin=route.getPointAt(0),aim=route.getTangentAt(0);
     Object.assign(state,{x:origin.x,z:origin.z,yaw:Math.atan2(aim.x,-aim.z),speed:0,time:0,signal:0,crossSignal:0});
-    progress=0;prevSignal=-1;prevCross=-1;
+    progress=0;prevSignal=-1;prevCross=-1;sense.tracks.clear();
     Object.assign(script,{lead:0,stage:0,hold:0,merge:0,cruise:6,run:false,bend:.93});
     const starts=mode==='cross'?[-17,23]:[-28,28];
     crossA.position.set(starts[0],0,2.05);crossB.position.set(starts[1],0,-2.05);
@@ -511,13 +564,13 @@ function createWorld(host){
   }
   // Distance along the route to the nearest vehicle or pedestrian standing in the ego path.
   function clearance(){
-    const reach=Math.min(routeLength-progress,state.speed*state.speed/8+17),hazards=[];
-    for(const c of cars)if(c.visible){
+    const reach=Math.min(routeLength-progress,state.speed*state.speed/8+17),hazards=sense.on?sensed().hazards:[];
+    if(!sense.on)for(const c of cars)if(c.visible){
       const span=c.userData.dims.l/2-.9,sin=Math.sin(c.rotation.y),cos=Math.cos(c.rotation.y);
       for(const k of [-1,0,1])hazards.push([c.position.x+sin*span*k,c.position.z+cos*span*k,1.9]);
     }
-    for(const w of people)if(!(w.held>1))hazards.push([w.mesh.position.x,w.mesh.position.z,2.1]);
-    if(dasher.visible)hazards.push([dasher.position.x,dasher.position.z,2.3]);
+    if(!sense.on)for(const w of people)if(!(w.held>1))hazards.push([w.mesh.position.x,w.mesh.position.z,2.1]);
+    if(!sense.on&&dasher.visible)hazards.push([dasher.position.x,dasher.position.z,2.3]);
     for(let s=3;s<=reach;s+=1){
       const p=route.getPointAt((progress+s)/routeLength);
       for(const [x,z,r] of hazards)if(Math.hypot(x-p.x,z-p.z)<r)return s;
@@ -538,6 +591,7 @@ function createWorld(host){
       if(approaching&&state.signal!==2)target=Math.min(target,Math.sqrt(2*3*Math.max(0,stopLine)));
       const gap=clearance();
       if(gap<Infinity)target=Math.min(target,Math.sqrt(2*4.5*Math.max(0,gap-5.8)));
+      if(sense.on&&!sense.sighted)target=0;
       state.speed+=clamp(target-state.speed,-8*dt,2.4*dt);
       progress=Math.min(routeLength,progress+state.speed*dt);
       const p=route.getPointAt(progress/routeLength),v=route.getTangentAt(progress/routeLength);
@@ -570,5 +624,5 @@ function createWorld(host){
       people:[...people.map(w=>w.mesh),dasher].filter(m=>m.visible).map(m=>({x:m.position.x,z:m.position.z})),trees};
   }
   reset('roam');
-  return {renderer,scene,ego,state,step,draw,reset,truth,showBeams};
+  return {renderer,scene,ego,state,step,draw,reset,truth,showBeams,see};
 }

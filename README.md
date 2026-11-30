@@ -36,6 +36,8 @@ The page is in English or Korean (the `Language` list, top right). 한국어 설
 
 Each camera is drawn twice: a realistic picture and a label picture in which every pixel carries the kind and number of the object it shows. **Perception reads only the label pictures.** Labels are ground truth from the simulator, so detecting objects in real footage is not part of this project. Position, size and heading come from the label outlines and the camera mounting.
 
+**The car drives by what it sees.** On autopilot your car brakes, keeps its gap and gives way using only the positions its cameras found, each followed for up to a second to estimate its speed. Switch the three forward cameras off and it stays where it is. The signals and the route are still simply known, and the other cars use the simulator's own positions.
+
 The navigation view is drawn from the cameras' own pixels. People, trees and signals are cut out and stood where they were measured. A car is its 3D model wearing the camera picture on the sides the camera saw. Building walls are hung from the line where they meet the ground. Ground that no camera sees at the moment is filled, darker, from what was seen earlier.
 
 ## Source
@@ -83,3 +85,5 @@ MIT, see `LICENSE`.
 브라우저에서 도는 자율주행 인식 시뮬레이터입니다. 가상 도시를 달리는 차에 카메라 8대를 달고, 그 카메라 화면만으로 주변을 3D 내비게이션에 다시 그립니다. 위 링크에서 바로 해 볼 수 있고, 화면 오른쪽 위 `Language`에서 한국어를 고를 수 있습니다.
 
 인식은 시뮬레이터가 함께 그리는 라벨 영상(물체 종류를 색으로 칠한 정답 영상)만 읽습니다. 실제 영상에서 물체를 찾는 기능은 들어 있지 않습니다.
+
+자동 주행 중인 내 차는 카메라가 찾은 위치만으로 브레이크를 밟고, 간격을 두고, 양보합니다. 앞을 보는 카메라 3대를 끄면 차는 움직이지 않습니다. 신호와 경로는 아직 그냥 알고 있습니다.

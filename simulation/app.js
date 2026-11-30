@@ -118,6 +118,8 @@ function startSimulator(){
       rig.analyse.still=world.state.paused;
       const shot=rig.capture(enabled),result=rig.analyse(shot.labels,enabled,world.state.yaw);
       lastImages=shot;lastResult=result;captures++;
+      // The ego car drives by what was just seen. The three cameras that look forward are the first three.
+      world.see(result.objects,enabled[0]||enabled[1]||enabled[2]);
       // With every camera off the car sees nothing, and remembered ground is not shown either.
       nav.update(result,world.state,now,enabled.some(Boolean)?shot:null,rig.mounts);paintFeeds(labelView.checked?shot.labels:shot.frames,result.boxes);
       const count=cls=>result.objects.filter(o=>o.cls===cls).length;
