@@ -1833,11 +1833,23 @@ function createNavigation(host){
     const dx=at.x-m.x,df=at.f-m.f,range=Math.hypot(dx,df),rx=df/range,rf=-dx/range;
     // Wheels and the shadow under a car have no label: the ground just below the paint is kept too.
     const under=car?Math.ceil(marker.userData.dims.sill*1.5*H/tall)+1:0;let any=0;
+    // A car's picture stays inside its box: the upright picture passes through the middle of the
+    // box, and is kept only as far to each side, and as high, as the box reaches.
+    let reach=Infinity,roof=Infinity;
+    if(car){
+      const d=marker.userData.dims,known=Number.isFinite(obj.heading),h=known?obj.heading:0,square=Math.max(2.8,d.w+.5);
+      const halfWide=(known?d.w+.14:square)/2,halfLong=(known?d.l+.1:square)/2,sin=Math.sin(h),cos=Math.cos(h);
+      reach=Math.min(halfLong/Math.max(1e-6,Math.abs(rx*sin+rf*cos)),halfWide/Math.max(1e-6,Math.abs(rx*cos-rf*sin)));
+      roof=d.height+.07;
+    }
     for(let i=0;i<W;i++){
-      const a=((i+.5)/W-.5)*wide,px=at.x+rx*a-m.x,pf=at.f+rf*a-m.f,side=px*m.cy-pf*m.sy,ahead=px*m.sy+pf*m.cy;
+      const a=((i+.5)/W-.5)*wide;
+      if(a>reach||-a>reach){for(let j=0;j<H;j++)data[(j*W+i)*4+3]=0;continue;}
+      const px=at.x+rx*a-m.x,pf=at.f+rf*a-m.f,side=px*m.cy-pf*m.sy,ahead=px*m.sy+pf*m.cy;
       let carry=0;
       for(let j=H-1;j>=0;j--){
-        const drop=m.h-(floor+(j+.5)/H*tall),zc=ahead*m.cp+drop*m.sp,o=(j*W+i)*4;
+        const up=floor+(j+.5)/H*tall,drop=m.h-up,zc=ahead*m.cp+drop*m.sp,o=(j*W+i)*4;
+        if(up<0||up>roof){data[o+3]=0;carry=0;continue;}
         const u=zc>.2?Math.floor(FW/2+m.focal*side/zc):-1,v=zc>.2?Math.floor(FH/2+m.focal*(drop*m.cp-ahead*m.sp)/zc):-1;
         if(u<0||u>=FW||v<0||v>=FH){data[o]=data[o+1]=data[o+2]=data[o+3]=0;carry=0;continue;}
         const p=(v*FW+u)*4;data[o]=pic[p];data[o+1]=pic[p+1];data[o+2]=pic[p+2];
