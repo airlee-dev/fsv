@@ -1,13 +1,14 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>교차로 드라이브 · 가상 카메라 시뮬레이터</title><style>*{box-sizing:border-box}html{background:#10191f;color:#e6f0ed}body{margin:0;font-family:Inter,"Malgun Gothic",Arial,sans-serif}main{max-width:1840px;margin:auto;padding:0 clamp(12px,2.3vw,42px) 20px}header,.wordmark,.controls,.bar,.feedhead,.guide,.readout,.views,.touch,.tilefoot{display:flex;align-items:center}header,.bar,.feedhead,.tilefoot{justify-content:space-between}header{min-height:85px;gap:12px}.wordmark{gap:12px}.title{display:flex;align-items:baseline;gap:8px}.version{font-size:12px;color:#aabac0;font-variant-numeric:tabular-nums}.brand{display:grid;place-items:center;width:39px;height:39px;font:bold 29px system-ui;color:#103029;background:#8de2c3;border-radius:11px}h1,h2,p{margin:0}h1{font-size:clamp(20px,2.3vw,30px);letter-spacing:-.06em}.wordmark p,.guide,.feedhead span,details p,#mode{font-size:12px;color:#aabac0}.wordmark p{margin-top:3px}.controls{gap:7px;flex-wrap:wrap}button,select{line-height:1.3;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer;color:#e2ebe9;border:1px solid #41515a;background:#25343c;padding:7px 10px;border-radius:6px}.scenario{color:#9cafb5;font-size:12px;display:flex;gap:7px;align-items:center}button:hover,select:hover{filter:brightness(1.17)}button[aria-pressed=true]{background:#a8e2cc;color:#18382d;border-color:transparent}:focus-visible{outline:2px solid #8de2c3;outline-offset:2px}.stages{display:grid;grid-template-columns:1fr 1fr;gap:12px}.panel,.feeds,dialog{border:1px solid #3b4952;border-radius:13px;overflow:hidden;background:#1b282f}.bar{height:43px;padding:0 14px;gap:12px}.bar h2,.feedhead h2{font-size:15px;letter-spacing:-.04em}.menu{position:absolute;z-index:3;top:8px;right:8px;display:flex;flex-direction:column;gap:7px;padding:10px 12px;border-radius:8px;background:rgba(16,25,31,.92);border:1px solid #2c3d45;font-size:12px}.menu[hidden]{display:none}.menu label{display:flex;align-items:center;gap:6px;cursor:pointer}.menu input{margin:0;accent-color:#89d9be}.views{gap:3px}.views button{padding:3px 8px;font-size:11px}.stage{position:relative;height:clamp(300px,54vh,640px);overflow:hidden}.stage canvas{width:100%;height:100%;display:block}.speed,.readout{position:absolute;bottom:12px;left:12px;background:#13252de8;border:1px solid #748f9855;border-radius:7px;color:#deece8;font-size:11px;padding:7px 11px;pointer-events:none}.speed b{font:600 21px/1.1 ui-monospace,monospace}.readout{gap:15px}.readout b{margin-left:3px;color:#a6edcd}.guide{justify-content:space-between;gap:8px;flex-wrap:wrap;padding:12px 2px}.guide kbd{font:600 11px ui-monospace,monospace;color:#e9f3f0}.feeds{padding:12px}.feedhead{margin:0 0 10px}.feedhead span{font-variant-numeric:tabular-nums}#cameras{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px}.tile{min-width:0}.preview{display:block;width:100%;padding:0;overflow:hidden;background:#12232a;border:1px solid #43545d}.preview canvas{display:block;width:100%;height:auto}.tilefoot{gap:2px;margin-top:5px}.tilefoot label{display:flex;align-items:center;gap:3px;cursor:pointer;font-size:11px;white-space:nowrap}.tilefoot input{margin:0;accent-color:#89d9be}.tile.off canvas{opacity:.2}.touch{display:none;gap:6px;margin-bottom:10px}.touch button{touch-action:none;user-select:none}details{margin:10px 1px;font-size:12px;color:#afbdc3}summary{cursor:pointer}details p{margin-top:6px}#error{padding:12px;color:#ffca88}dialog{color:white;padding:0;width:min(660px,92vw)}dialog canvas{width:100%;display:block}dialog::backdrop{background:#0d1722bf}@media(max-width:1080px){#cameras{grid-template-columns:repeat(4,minmax(0,1fr))}header{flex-wrap:wrap;padding:10px 0}.stage{height:40vw;min-height:235px}}@media(max-width:690px){.stages{grid-template-columns:1fr}.stage{height:33svh;min-height:185px}.bar{height:34px}.wordmark p{display:none}.touch{display:flex;flex-wrap:wrap}.controls{gap:4px}.guide{padding:8px 0}.guide span:last-child{display:none}#cameras{gap:5px}.tilefoot label{font-size:10px}}@media(pointer:coarse){.touch{display:flex}}
 
 .feed-controls .toggle{display:flex;align-items:center;gap:5px;cursor:pointer}.feed-controls .toggle input{margin:0;accent-color:#89d9be}.bar .pixels{margin-right:auto;font-size:11px;color:#aabac0;font-variant-numeric:tabular-nums}.feed-controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.feed-controls label{font-size:12px}.feed-controls select{margin-left:4px;padding:4px 7px}.readout{flex-wrap:wrap;gap:8px;max-width:calc(100% - 24px)}.readout small{color:#c3d4d8}dialog{width:min(1240px,96vw);max-height:94svh}dialog canvas{max-height:calc(94svh - 50px);object-fit:contain;background:#152530}@media(max-width:690px){.feedhead{flex-wrap:wrap;gap:8px}.feed-controls{gap:6px}}
+.bar .toggle{display:flex;align-items:center;gap:5px;cursor:pointer;font-size:12px;margin-left:auto}.bar .toggle input{margin:0;accent-color:#89d9be}
 </style></head>
 <body><main>
 <header><div class="wordmark"><span class="brand" aria-hidden="true">↱</span><div><div class="title"><h1 data-i18n>교차로 드라이브</h1><span class="version" id="version">v0.1.0</span></div><p data-i18n>가상 도시와 카메라 인식 화면</p></div></div>
 <div class="controls"><label class="scenario"><span data-i18n>상황</span> <select id="scenario" autocomplete="off"><option value="roam" data-i18n>자유 주행 (시내 순환)</option><option value="cross" data-i18n>사거리 교차 차량</option><option value="left" data-i18n>사거리 좌회전</option><option value="walk" data-i18n>횡단보도 보행자</option><option value="curve" data-i18n>커브길</option><option value="dash" data-i18n>돌발: 보행자 뛰어듦</option><option value="brake" data-i18n>돌발: 앞차 급정거</option><option value="cutin" data-i18n>돌발: 끼어들기</option></select></label><button id="auto" aria-pressed="true"></button><button id="pause">일시정지</button><button id="reset" data-i18n>처음으로</button><label class="scenario"><span lang="en">Language</span> <select id="lang" autocomplete="off"><option value="en" lang="en">English</option><option value="ko" lang="ko">한국어</option></select></label></div></header>
 <div id="error" role="alert" hidden></div>
 <div class="stages">
-<section class="panel"><div class="bar"><h2 data-i18n>가상 도시</h2><span id="mode">자동 주행</span></div><div class="stage" id="city"><div class="speed"><b id="speed">0</b> km/h</div></div></section>
+<section class="panel"><div class="bar"><h2 data-i18n>가상 도시</h2><label class="toggle"><input type="checkbox" id="beams" autocomplete="off" checked> <span data-i18n>카메라 시야 표시</span></label><span id="mode">자동 주행</span></div><div class="stage" id="city"><div class="speed"><b id="speed">0</b> km/h</div></div></section>
 <section class="panel"><div class="bar"><h2 data-i18n>3D 내비게이션</h2><span id="navPixels" class="pixels"></span><div class="views"><button id="chase" aria-pressed="true" data-i18n>입체</button><button id="top" aria-pressed="false" data-i18n>위에서</button><button id="navOptions" aria-expanded="false" aria-controls="navMenu" data-i18n>옵션</button></div></div><div class="stage" id="nav"><div class="menu" id="navMenu" hidden><label><input type="checkbox" autocomplete="off" data-option="pixels" checked> <span data-i18n>카메라에 찍힌 대로 그리기</span></label><label><input type="checkbox" autocomplete="off" data-option="memory" checked> <span data-i18n>안 보이는 노면을 기억으로 채우기</span></label><label><input type="checkbox" autocomplete="off" data-option="walls" checked> <span data-i18n>건물 벽 표시</span></label><label><input type="checkbox" autocomplete="off" data-option="boxes" checked> <span data-i18n>차량 인식 상자 표시</span></label><label><input type="checkbox" autocomplete="off" data-option="blink" checked> <span data-i18n>내 차 깜빡이 표시</span></label></div><div class="readout"><span><span data-i18n>차량</span> <b id="cars">0</b></span><span><span data-i18n>보행자</span> <b id="people">0</b></span><span><span data-i18n>나무</span> <b id="trees">0</b></span><span><span data-i18n>신호등</span> <b id="lights">0</b></span><small id="lampStates"></small></div></div></section>
 </div>
 <div class="guide"><span data-i18n="keys"><kbd>W</kbd> 가속 · <kbd>S</kbd> 감속/후진 · <kbd>A</kbd> <kbd>D</kbd> 조향 · <kbd>Space</kbd> 브레이크</span><span data-i18n>방향키로도 직접 운전할 수 있습니다.</span></div>
@@ -52,7 +53,7 @@ const EN={
   '횡단보도 보행자':'Pedestrians on the crossing','커브길':'Curved street','돌발: 보행자 뛰어듦':'Sudden: pedestrian runs out',
   '돌발: 앞차 급정거':'Sudden: car ahead brakes hard','돌발: 끼어들기':'Sudden: cut-in',
   '일시정지':'Pause','다시 재생':'Resume','처음으로':'Restart','직접 운전':'Drive manually','자동 주행 재시작':'Restart self-driving','자동 주행':'Self-driving',
-  '가상 도시':'Virtual town','3D 내비게이션':'3D navigation',
+  '가상 도시':'Virtual town','카메라 시야 표시':'Show camera coverage','3D 내비게이션':'3D navigation',
   '입체':'3D','위에서':'Top','옵션':'Options','카메라에 찍힌 대로 그리기':'Draw things as the cameras see them',
   '안 보이는 노면을 기억으로 채우기':'Fill unseen ground from memory','건물 벽 표시':'Show building walls','차량 인식 상자 표시':'Show vehicle boxes','내 차 깜빡이 표시':'Show my car\'s indicators',
   '차량':'Vehicles','보행자':'Pedestrians','나무':'Trees','신호등':'Signals','빨간불':'Red','노란불':'Amber','초록불':'Green',
@@ -715,6 +716,26 @@ function createWorld(host){
   scene.add(town.view(materials),town.labels.label());
 
   const ego=vehicle('#d9d6cd','sedan');scene.add(ego);
+  // What each camera covers, as a see-through pyramid from its lens. It is drawn on a layer of
+  // its own that only the city view shows, so no vehicle camera ever sees it.
+  const SHOW=2,beams=new THREE.Group();ego.add(beams);chase.layers.enable(SHOW);
+  mountSpecs.forEach(([name,x,f,h,yaw,pitch,fov],i)=>{
+    // Short enough that the city view, which looks from behind the car, stays outside them.
+    const reach=yaw?5.5:fov<60?20:fov>110?5.5:10,wide=Math.tan(fov*Math.PI/360)*reach,high=wide*9/16;
+    const xyz=[0,0,0,-wide,high,-reach,wide,high,-reach,wide,-high,-reach,-wide,-high,-reach];
+    const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(xyz,3));
+    geo.setIndex([0,1,2,0,2,3,0,3,4,0,4,1]);
+    const colour=new THREE.Color().setHSL(i/mountSpecs.length,.85,.6);
+    const cone=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:colour,transparent:true,opacity:.09,side:THREE.DoubleSide,depthWrite:false,fog:false}));
+    const rim=new THREE.BufferGeometry();rim.setAttribute('position',new THREE.Float32BufferAttribute(xyz,3));
+    rim.setIndex([0,1,0,2,0,3,0,4,1,2,2,3,3,4,4,1]);
+    const lines=new THREE.LineSegments(rim,new THREE.LineBasicMaterial({color:colour,transparent:true,opacity:.75,fog:false}));
+    const beam=new THREE.Group();beam.add(cone,lines);cone.layers.set(SHOW);lines.layers.set(SHOW);
+    beam.position.set(x,h,-f);beam.rotation.order='YXZ';beam.rotation.y=-yaw*Math.PI/180;beam.rotation.x=-pitch*Math.PI/180;
+    beams.add(beam);
+  });
+  // on: whether the pyramids are shown at all; used: which cameras are switched on.
+  function showBeams(on,used){beams.visible=!!on;beams.children.forEach((beam,i)=>{beam.visible=!used||!!used[i];});}
   fleet.clear();crowd.clear();
   const cars=[];
   function car(type,colour){
@@ -1108,7 +1129,7 @@ function createWorld(host){
       people:[...people.map(w=>w.mesh),dasher].filter(m=>m.visible).map(m=>({x:m.position.x,z:m.position.z})),trees};
   }
   reset('roam');
-  return {renderer,scene,ego,state,step,draw,reset,truth};
+  return {renderer,scene,ego,state,step,draw,reset,truth,showBeams};
 }
 </script><script>'use strict';
 const mountSpecs=[
@@ -2056,6 +2077,9 @@ function startSimulator(){
   let rig=makeRig(world,initialWidth,formats.get(initialWidth));
   const keys=new Set(),enabled=rig.mounts.map(()=>true);
   let big=0,last=0,scanTime=-1000,force=true,lastResult=null,lastImages=null,captures=0,rate=0;
+  const beamBox=$('beams');
+  function showBeams(){world.showBeams(beamBox.checked,enabled);}
+  beamBox.onchange=()=>{showBeams();beamBox.blur();};showBeams();
   const labelView=$('labelView');
   labelView.onchange=()=>{force=true;labelView.blur();};
   const colours={5:'#4be6ff',6:'#fb96c9',7:'#ff5259',8:'#ffca47',9:'#54f48e',10:'#b0ed7c'};
@@ -2069,7 +2093,7 @@ function startSimulator(){
     const label=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.checked=true;
     check.setAttribute('aria-label',L(m.name)+L(' 카메라 사용'));
     label.append(check,document.createTextNode(L(m.name)));foot.append(label);tile.append(preview,foot);$('cameras').append(tile);
-    check.onchange=()=>{enabled[i]=check.checked;tile.classList.toggle('off',!check.checked);force=true;check.blur();};
+    check.onchange=()=>{enabled[i]=check.checked;tile.classList.toggle('off',!check.checked);showBeams();force=true;check.blur();};
     preview.onclick=()=>{big=i;$('zoom').showModal();drawBig();};
     return {canvas,ctx:canvas.getContext('2d'),check};
   });
