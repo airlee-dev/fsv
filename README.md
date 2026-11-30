@@ -20,4 +20,6 @@ Made by **airlee**, a solo developer in Korea. Other work: [PhotoVim](https://ph
 
 Questions, bug reports and ideas are welcome: [open an issue](https://github.com/airlee-dev/fsv/issues).
 
+Source code (MIT): https://github.com/airlee-dev/fsv-src
+
 Third-party material inside the page: Three.js (MIT, see THREE-LICENSE.txt) and Poly Haven photographs (CC0).
