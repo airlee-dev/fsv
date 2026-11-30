@@ -6,6 +6,8 @@ A driving-perception simulator that runs in the browser. A car with eight camera
 
 **Play it: https://airlee-dev.github.io/fsv/**
 
+You can take the wheel yourself: **W A S D** or the arrow keys, and watch the 3D view follow what the cameras see as you drive.
+
 ## Why this exists
 
 FSV was made after watching Tesla's FSD. It builds a virtual town with traffic, mounts cameras on a car the way a Tesla carries them, and combines what those cameras record into one view of the surroundings, as FSD does. It is still a long way behind the real thing: finding objects is replaced by labels the simulator already knows, and nothing here drives a real car.
